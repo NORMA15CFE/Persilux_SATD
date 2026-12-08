@@ -1,0 +1,753 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+  .panel-surface {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+  }
+  .btn-clean-primary {
+    background: linear-gradient(135deg, #7e22ce 0%, #581c87 100%);
+    color: #ffffff !important;
+    border: 1px solid rgba(216, 180, 254, 0.35);
+    border-radius: 11px;
+    font-weight: 600;
+    padding: 9px 18px;
+    box-shadow: 0 6px 16px rgba(107, 33, 168, 0.24);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  }
+  .btn-clean-primary:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 10px 22px rgba(107, 33, 168, 0.32);
+  }
+  .btn-clean-soft {
+    background: #f8fafc;
+    color: #1e293b !important;
+    border: 1px solid #cbd5e1;
+    border-radius: 11px;
+    font-weight: 600;
+    padding: 8px 16px;
+    transition: all 0.16s ease;
+  }
+  .btn-clean-soft:hover {
+    background: #f3e8ff;
+    border-color: #c084fc;
+    color: #581c87 !important;
+    transform: translateY(-1px);
+  }
+  .pearson-stat-card {
+    background: linear-gradient(160deg, #faf5ff 0%, #ffffff 65%);
+    border: 1px solid #e9d5ff;
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 10px 24px rgba(88, 28, 135, 0.06);
+  }
+  .pearson-r-value {
+    font-size: 2.6rem;
+    font-weight: 800;
+    color: #6b21a8;
+    line-height: 1.1;
+    margin: 10px 0 14px;
+  }
+  .pearson-meta-text {
+    font-size: 1.02rem;
+    color: #1e293b;
+    margin-bottom: 10px;
+  }
+  .pearson-desc-text {
+    font-size: 1.04rem;
+    line-height: 1.6;
+    color: #334155;
+    margin-bottom: 0;
+  }
+  .report-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .report-card-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .report-card-box:hover {
+    transform: translateY(-2px);
+    border-color: #d8b4fe;
+    box-shadow: 0 14px 28px rgba(88, 28, 135, 0.09);
+  }
+  @media (max-width: 992px) {
+    .report-grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+
+{% if sec == 'dashboard' %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">Dashboard Ejecutivo</h4>
+      <div class="text-muted">Indicadores sobre {{ db.historico|length }} operaciones, matriz multicriterio y Monte Carlo</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('panel', sec='bd') }}" class="btn btn-clean-soft btn-sm">Ver Base de Datos</a>
+      <a href="{{ url_for('panel', sec='asistente') }}" class="btn btn-clean-soft btn-sm">Consultar IA</a>
+      <a href="{{ url_for('descargar_pdf', tipo='dashboard') }}" class="btn btn-clean-primary btn-sm">Exportar PDF</a>
+    </div>
+  </div>
+  {% if dash.ok %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-2"><div class="kpi"><small>Ventas Totales</small><h4>${{ "{:,.0f}".format(dash.kpis.ventas) }}</h4></div></div>
+    <div class="col-md-2"><div class="kpi"><small>Flujo de Caja</small><h4>${{ "{:,.0f}".format(dash.kpis.flujo) }}</h4></div></div>
+    <div class="col-md-2"><div class="kpi"><small>Total m²</small><h4>{{ dash.kpis.m2 }} m²</h4></div></div>
+    <div class="col-md-2"><div class="kpi"><small>Entrega Prom.</small><h4>{{ dash.kpis.dias }} días</h4></div></div>
+    <div class="col-md-2"><div class="kpi"><small>Mejor Modelo</small><h4 style="font-size:.95rem;">{{ dash.kpis.top_modelo }}</h4></div></div>
+    <div class="col-md-2"><div class="kpi"><small>Éxito Monte Carlo</small><h4 class="text-success">{{ dash.kpis.prob_exito }}%</h4></div></div>
+  </div>
+  <div class="row g-3">
+    {% for g in dash.graficas %}
+    <div class="col-md-6 col-xl-4"><div class="panel-surface p-3 h-100"><img src="data:image/png;base64,{{ g }}" class="img-fluid"></div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+{% elif sec == 'catalogo' %}
+  <div class="mb-4">
+    <h4 class="fw-bold mb-1">Catálogo Técnico y Comercial</h4>
+    <div class="text-muted">Modelos activos, especificaciones y precios por metro cuadrado</div>
+  </div>
+  {% if user.rol == 'Gerente' %}
+  <form method="POST" action="{{ url_for('accion_catalogo') }}" class="panel-surface mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-2"><label class="form-label small fw-semibold">Código</label><input name="codigo" class="form-control" placeholder="PER-09" required></div>
+      <div class="col-md-3"><label class="form-label small fw-semibold">Modelo</label><input name="nombre" class="form-control" placeholder="Nombre del modelo" required></div>
+      <div class="col-md-2"><label class="form-label small fw-semibold">Categoría</label><select name="categoria" class="form-select"><option>Persianas</option><option>Cortinas</option><option>Pisos</option><option>Lambrín</option><option>Papel Tapiz</option></select></div>
+      <div class="col-md-2"><label class="form-label small fw-semibold">Material</label><input name="material" class="form-control" placeholder="Especificación" required></div>
+      <div class="col-md-1"><label class="form-label small fw-semibold">$/m²</label><input type="number" step="0.01" name="precio_m2" class="form-control" placeholder="650" required></div>
+      <div class="col-md-1"><label class="form-label small fw-semibold">Días</label><input type="number" name="tiempo_base" class="form-control" value="5"></div>
+      <div class="col-md-1"><button class="btn btn-clean-primary w-100">Agregar</button></div>
+    </div>
+  </form>
+  {% endif %}
+  <div class="panel-surface p-0 overflow-hidden">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-dark"><tr><th>Código</th><th>Modelo</th><th>Categoría</th><th>Especificación</th><th>Precio / m²</th><th>Fabricación</th>{% if user.rol=='Gerente' %}<th>Acción</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for m in db.modelos %}
+        <tr>
+          <td><code>{{ m.codigo }}</code></td><td class="fw-semibold">{{ m.nombre }}</td><td>{{ m.categoria }}</td><td>{{ m.material }}</td>
+          <td class="fw-bold text-success">${{ "{:,.2f}".format(m.precio_m2) }}</td><td>{{ m.tiempo_base }} días</td>
+          {% if user.rol=='Gerente' %}
+          <td><form method="POST" action="{{ url_for('accion_catalogo') }}"><input type="hidden" name="del_id" value="{{ m.id }}"><button class="btn btn-sm btn-outline-danger rounded-3 px-3">Eliminar</button></form></td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif sec == 'matriz' %}
+  <div class="mb-4">
+    <h4 class="fw-bold mb-1">Matriz de Ponderación Multicriterio</h4>
+    <div class="text-muted">Suma actual de pesos: <strong>{{ mat.suma_pesos }}%</strong> — Alternativa recomendada: <strong class="text-success">{{ mat.mejor.nombre if mat.mejor else 'N/D' }}</strong></div>
+  </div>
+  <form method="POST" action="{{ url_for('accion_matriz') }}">
+    <div class="panel-surface mb-4">
+      <div class="row g-3 align-items-end">
+        {% for c in db.criterios %}
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">{{ c.nombre }} (%)</label>
+          <input type="number" step="0.5" name="peso_{{ c.id }}" value="{{ c.peso_pct }}" class="form-control" {% if user.rol!='Gerente' %}readonly{% endif %}>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="panel-surface p-0 overflow-hidden mb-4">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-dark"><tr><th>Rank</th><th>Modelo</th>{% for c in db.criterios %}<th>{{ c.nombre }}</th>{% endfor %}<th>Puntaje Ponderado</th></tr></thead>
+        <tbody>
+          {% for f in mat.filas %}
+          <tr class="{% if f.rank==1 %}table-success{% endif %}">
+            <td class="fw-bold">#{{ f.rank }}</td><td class="fw-semibold">{{ f.nombre }}</td>
+            {% for c in db.criterios %}
+            <td><input type="number" step="0.1" min="0" max="10" name="cal_{{ f.id }}_{{ c.id }}" value="{{ f.detalle[c.id].val }}" class="form-control form-control-sm" style="width:84px;" {% if user.rol!='Gerente' %}readonly{% endif %}></td>
+            {% endfor %}
+            <td class="fw-bold fs-6">{{ "%.3f"|format(f.puntaje) }} / 10</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if user.rol=='Gerente' %}<button class="btn btn-clean-primary px-4">Guardar Pesos y Recalcular Matriz</button>{% endif %}
+  </form>
+
+{% elif sec == 'pearson' %}
+  <div class="mb-4">
+    <h4 class="fw-bold mb-1">Coeficiente de Correlación de Pearson</h4>
+    <div class="text-muted">Relación lineal entre variables operativas y financieras de Persilux</div>
+  </div>
+  <form method="GET" action="{{ url_for('panel', sec='pearson') }}" class="panel-surface mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4"><label class="form-label fw-semibold">Variable X</label>
+        <select name="vx" class="form-select">
+          <option value="m2" {% if vx=='m2' %}selected{% endif %}>Metros Cuadrados</option>
+          <option value="venta" {% if vx=='venta' %}selected{% endif %}>Monto de Venta</option>
+          <option value="costo" {% if vx=='costo' %}selected{% endif %}>Costo Producción</option>
+          <option value="dias" {% if vx=='dias' %}selected{% endif %}>Días de Entrega</option>
+        </select>
+      </div>
+      <div class="col-md-4"><label class="form-label fw-semibold">Variable Y</label>
+        <select name="vy" class="form-select">
+          <option value="venta" {% if vy=='venta' %}selected{% endif %}>Monto de Venta</option>
+          <option value="flujo" {% if vy=='flujo' %}selected{% endif %}>Flujo de Caja</option>
+          <option value="dias" {% if vy=='dias' %}selected{% endif %}>Días de Entrega</option>
+          <option value="m2" {% if vy=='m2' %}selected{% endif %}>Metros Cuadrados</option>
+        </select>
+      </div>
+      <div class="col-md-4"><button class="btn btn-clean-primary w-100">Calcular Correlación</button></div>
+    </div>
+  </form>
+  <div class="row g-4 align-items-stretch">
+    <div class="col-lg-5">
+      <div class="pearson-stat-card h-100 d-flex flex-column justify-content-center">
+        <div class="fw-bold text-uppercase small" style="letter-spacing:0.05em;color:#7e22ce;">Resultado Estadístico</div>
+        <div class="pearson-r-value">r = {{ pearson.r }}</div>
+        <div class="pearson-meta-text"><strong>R²:</strong> {{ "%.2f"|format(pearson.r2*100) }}% &nbsp;|&nbsp; <strong>n:</strong> {{ pearson.n }} operaciones</div>
+        <p class="pearson-desc-text">{{ pearson.desc }}</p>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      {% if pearson.img %}
+      <div class="panel-surface h-100 d-flex align-items-center justify-content-center">
+        <img src="data:image/png;base64,{{ pearson.img }}" class="img-fluid">
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+{% elif sec == 'montecarlo' %}
+  <div class="mb-4">
+    <h4 class="fw-bold mb-1">Simulación Probabilística Monte Carlo</h4>
+    <div class="text-muted">Proyección de ventas, flujo de caja y tiempos de entrega bajo variabilidad</div>
+  </div>
+  <form method="POST" action="{{ url_for('accion_mc') }}" class="panel-surface mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-2"><label class="form-label fw-semibold">Iteraciones</label><input type="number" name="iteraciones" value="{{ db.mc_params.iteraciones }}" class="form-control" {% if user.rol!='Gerente' %}readonly{% endif %}></div>
+      <div class="col-md-2"><label class="form-label fw-semibold">Meta Venta $</label><input type="number" name="meta_venta" value="{{ db.mc_params.meta_venta }}" class="form-control" {% if user.rol!='Gerente' %}readonly{% endif %}></div>
+      <div class="col-md-2"><label class="form-label fw-semibold">Flujo Obj. $</label><input type="number" name="flujo_obj" value="{{ db.mc_params.flujo_obj }}" class="form-control" {% if user.rol!='Gerente' %}readonly{% endif %}></div>
+      <div class="col-md-2"><label class="form-label fw-semibold">Días Mín.</label><input type="number" name="dias_min" value="{{ db.mc_params.dias_min }}" class="form-control" {% if user.rol!='Gerente' %}readonly{% endif %}></div>
+      <div class="col-md-2"><label class="form-label fw-semibold">Días Máx.</label><input type="number" name="dias_max" value="{{ db.mc_params.dias_max }}" class="form-control" {% if user.rol!='Gerente' %}readonly{% endif %}></div>
+      <div class="col-md-2">{% if user.rol=='Gerente' %}<button class="btn btn-clean-primary w-100">Simular</button>{% endif %}</div>
+    </div>
+  </form>
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="kpi"><small>Venta Mensual Media</small><h4>${{ "{:,.2f}".format(mc.venta_media) }}</h4></div></div>
+    <div class="col-md-3"><div class="kpi"><small>Flujo Caja Medio</small><h4>${{ "{:,.2f}".format(mc.flujo_medio) }}</h4></div></div>
+    <div class="col-md-3"><div class="kpi"><small>Entrega Estimada</small><h4>{{ mc.dias_media }} días</h4></div></div>
+    <div class="col-md-3"><div class="kpi"><small>Prob. Éxito Conjunto</small><h4 class="text-success">{{ mc.prob_exito }}%</h4></div></div>
+  </div>
+  <div class="panel-surface"><img src="data:image/png;base64,{{ mc.img }}" class="img-fluid"></div>
+
+{% elif sec == 'historico' %}
+  <div class="mb-4">
+    <h4 class="fw-bold mb-1">Histórico de Operaciones — {{ db.historico|length }} registros</h4>
+    <div class="text-muted">Registro y seguimiento de pedidos y entregas</div>
+  </div>
+  <form method="POST" action="{{ url_for('accion_historico') }}" class="panel-surface mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3"><label class="form-label fw-semibold">Fecha</label><input type="date" name="fecha" value="2026-12-08" class="form-control" required></div>
+      <div class="col-md-4"><label class="form-label fw-semibold">Modelo</label>
+        <select name="modelo_id" class="form-select">{% for m in db.modelos %}<option value="{{ m.id }}">{{ m.nombre }} (${{ m.precio_m2 }}/m²)</option>{% endfor %}</select>
+      </div>
+      <div class="col-md-2"><label class="form-label fw-semibold">Metros²</label><input type="number" step="0.1" name="m2" class="form-control" placeholder="Ej. 18.5" required></div>
+      <div class="col-md-1"><label class="form-label fw-semibold">Días</label><input type="number" name="dias" value="5" class="form-control" required></div>
+      <div class="col-md-2"><button class="btn btn-clean-primary w-100">Registrar</button></div>
+    </div>
+  </form>
+  <div class="panel-surface p-0 overflow-hidden">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-dark"><tr><th>Fecha</th><th>Modelo</th><th>m²</th><th>Venta $</th><th>Flujo Caja $</th><th>Entrega</th><th>Registró</th></tr></thead>
+      <tbody>
+        {% for op in db.historico %}
+        <tr><td>{{ op.fecha }}</td><td class="fw-semibold">{{ op.modelo_nombre }}</td><td>{{ op.m2 }} m²</td><td class="fw-bold">${{ "{:,.2f}".format(op.venta) }}</td><td class="text-success fw-semibold">${{ "{:,.2f}".format(op.flujo) }}</td><td>{{ op.dias }} d</td><td><code>{{ op.usuario }}</code></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif sec == 'weka' %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">Minería de Datos y Clasificación</h4>
+      <div class="text-muted"><strong>ops</strong> significa operaciones (registros o pedidos guardados en el histórico).</div>
+    </div>
+    <a href="{{ url_for('descargar_pdf', tipo='3') }}" class="btn btn-clean-primary btn-sm">Descargar Reporte PDF</a>
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="kpi"><small>Alta Rentabilidad</small><h4 class="text-success">{{ weka.conteo.Alta_Rentabilidad }} ops</h4></div></div>
+    <div class="col-md-4"><div class="kpi"><small>Operación Estándar</small><h4>{{ weka.conteo.Estandar }} ops</h4></div></div>
+    <div class="col-md-4"><div class="kpi"><small>Riesgo de Retraso</small><h4 class="text-danger">{{ weka.conteo.Riesgo_Retraso }} ops</h4></div></div>
+  </div>
+  <div class="panel-surface p-0 overflow-hidden">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-dark"><tr><th>Fecha</th><th>Modelo</th><th>m²</th><th>Venta $</th><th>Días</th><th>Clase</th></tr></thead>
+      <tbody>
+        {% for w in weka.muestra %}
+        <tr>
+          <td>{{ w.fecha }}</td><td class="fw-semibold">{{ w.modelo }}</td><td>{{ w.m2 }} m²</td><td>${{ "{:,.2f}".format(w.venta) }}</td><td>{{ w.dias }} d</td>
+          <td><span class="badge rounded-2 {% if w.clase=='Alta_Rentabilidad' %}bg-success{% elif w.clase=='Riesgo_Retraso' %}bg-danger{% else %}bg-secondary{% endif %}">{{ w.clase }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif sec == 'asistente' %}
+  <style>
+    .ai-stage {
+      position: relative;
+      background: radial-gradient(circle at 80% 15%, rgba(168, 85, 247, 0.30), transparent 44%),
+                  radial-gradient(circle at 15% 88%, rgba(45, 212, 191, 0.22), transparent 45%),
+                  linear-gradient(145deg, #070b14 0%, #0f172a 55%, #171029 100%);
+      border: 1px solid rgba(192, 132, 252, 0.24);
+      border-radius: 24px;
+      padding: 28px;
+      color: #F8FAFC;
+      overflow: hidden;
+      box-shadow: 0 22px 48px rgba(7, 11, 20, 0.35);
+    }
+    .ai-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .ai-live-pill {
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(216, 180, 254, 0.32);
+      color: #E9D5FF;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .ai-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .ai-kpi-glass {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 16px;
+      padding: 14px 16px;
+      backdrop-filter: blur(10px);
+    }
+    .ai-kpi-glass small {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94A3B8;
+      margin-bottom: 4px;
+    }
+    .ai-kpi-glass .val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #F8FAFC;
+    }
+    .ai-hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .ai-orb-wrap {
+      position: relative;
+      min-height: 245px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ai-ring {
+      position: absolute;
+      width: 218px;
+      height: 218px;
+      border-radius: 50%;
+      border: 1px dashed rgba(192, 132, 252, 0.35);
+      animation: spinSlow 24s linear infinite;
+    }
+    .ai-ring-2 {
+      position: absolute;
+      width: 174px;
+      height: 174px;
+      border-radius: 50%;
+      border: 1px solid rgba(45, 212, 191, 0.25);
+    }
+    .ai-core {
+      position: relative;
+      z-index: 2;
+      width: 122px;
+      height: 122px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 28%, #f3e8ff 0%, #9333ea 45%, #3b0764 82%, #070b14 100%);
+      box-shadow: 0 0 40px rgba(147, 51, 234, 0.7), inset 0 0 22px rgba(255, 255, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+    }
+    .ai-chip-node {
+      position: absolute;
+      z-index: 3;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 0.75rem;
+      color: #E2E8F0;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .node-tl { top: 12px; left: 8px; }
+    .node-tr { top: 16px; right: 8px; }
+    .node-bl { bottom: 14px; left: 10px; }
+    .node-br { bottom: 12px; right: 10px; }
+    .ai-input-group {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .ai-input {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.75) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      color: #F8FAFC !important;
+      border-radius: 14px !important;
+      padding: 11px 16px !important;
+    }
+    .ai-input:focus {
+      border-color: #c084fc !important;
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.22) !important;
+    }
+    .ai-input::placeholder { color: #94A3B8; }
+    .ai-btn-send {
+      background: linear-gradient(135deg, #a855f7 0%, #6d28d9 100%);
+      color: #ffffff;
+      border: 1px solid rgba(233, 213, 255, 0.28);
+      border-radius: 14px;
+      padding: 0 22px;
+      font-weight: 600;
+      box-shadow: 0 8px 22px rgba(109, 40, 217, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .ai-btn-send:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 12px 26px rgba(168, 85, 247, 0.55);
+      color: #ffffff;
+    }
+    .ai-dock {
+      margin-top: 22px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ai-dock-btn {
+      background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.04) 100%);
+      color: #F1F5F9;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      transition: all 0.18s ease;
+    }
+    .ai-dock-btn:hover {
+      background: rgba(168, 85, 247, 0.28);
+      border-color: rgba(216, 180, 254, 0.55);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .ai-dock-cta {
+      background: linear-gradient(135deg, #5eead4 0%, #38bdf8 100%);
+      color: #070b14;
+      border: none;
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.30);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+    .ai-dock-cta:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+    .ai-answer-dark {
+      margin-top: 18px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      border-radius: 18px;
+      padding: 18px 20px;
+      color: #F8FAFC;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @media (max-width: 960px) {
+      .ai-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .ai-hero-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 576px) {
+      .ai-kpi-grid { grid-template-columns: 1fr; }
+      .ai-input-group { flex-direction: column; }
+      .ai-btn-send { padding: 10px 18px; }
+    }
+  </style>
+
+  <div class="ai-stage">
+    <div class="ai-top-bar">
+      <div>
+        <h4 class="fw-bold mb-1 text-white">Asistente de Apoyo a la Decisión</h4>
+        <div class="small" style="color:#94A3B8;">Consulta analítica sobre ventas, flujo de caja, matriz multicriterio, Monte Carlo y correlación</div>
+      </div>
+      <span class="ai-live-pill">Datos en vivo • {{ db.historico|length }} operaciones</span>
+    </div>
+
+    <div class="ai-kpi-grid">
+      <div class="ai-kpi-glass">
+        <small>Ventas Históricas</small>
+        <div class="val">${{ "{:,.0f}".format(dash.kpis.ventas) }}</div>
+      </div>
+      <div class="ai-kpi-glass">
+        <small>Flujo de Caja</small>
+        <div class="val" style="color:#5eead4;">${{ "{:,.0f}".format(dash.kpis.flujo) }}</div>
+      </div>
+      <div class="ai-kpi-glass">
+        <small>Entrega Promedio</small>
+        <div class="val">{{ dash.kpis.dias }} días</div>
+      </div>
+      <div class="ai-kpi-glass">
+        <small>Mejor Modelo</small>
+        <div class="val" style="font-size:1rem;color:#e9d5ff;">{{ dash.kpis.top_modelo }}</div>
+      </div>
+    </div>
+
+    <div class="ai-hero-grid">
+      <div>
+        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" style="background:rgba(168,85,247,0.18);border:1px solid rgba(192,132,252,0.35);font-size:0.78rem;">
+          <span>SATD AI Core</span>
+          <span style="color:#d8b4fe;">• Persilux</span>
+        </div>
+        <h3 class="fw-bold mb-2">¿Qué decisión o escenario quieres evaluar en Persilux?</h3>
+        <p class="small mb-3" style="color:#CBD5E1;">
+          Analiza rentabilidad por modelo, flujo de caja, tiempos de entrega y escenarios probabilísticos con base en tus registros actuales.
+        </p>
+
+        <form method="POST" action="{{ url_for('accion_asistente') }}">
+          <div class="ai-input-group">
+            <input id="preguntaAsistente" name="pregunta" class="form-control ai-input" required placeholder="Ej. ¿Qué modelo conviene impulsar más y cómo mejorar el flujo de caja y tiempos de entrega?">
+            <button class="btn ai-btn-send">Consultar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="ai-orb-wrap">
+        <div class="ai-ring"></div>
+        <div class="ai-ring-2"></div>
+        <div class="ai-core">
+          <div class="fw-bold" style="font-size:0.92rem;">SATD IA</div>
+          <small style="font-size:0.68rem;color:#F3E8FF;">Motor Analítico</small>
+        </div>
+        <div class="ai-chip-node node-tl">💬 Escenarios</div>
+        <div class="ai-chip-node node-tr">📈 Monte Carlo</div>
+        <div class="ai-chip-node node-bl">🗂️ Matriz m²</div>
+        <div class="ai-chip-node node-br">📊 Correlación</div>
+      </div>
+    </div>
+
+    <div class="ai-dock">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small me-1" style="color:#CBD5E1;">Consultas rápidas:</span>
+        <button type="button" class="ai-dock-btn" onclick="setPregunta('¿Qué modelo conviene impulsar más según la matriz y las ventas actuales?')">Impulso de modelos</button>
+        <button type="button" class="ai-dock-btn" onclick="setPregunta('¿Cómo podemos mejorar el flujo de caja y reducir los días de entrega?')">Flujo de caja y entregas</button>
+        <button type="button" class="ai-dock-btn" onclick="setPregunta('Evalúa el riesgo de la simulación Monte Carlo y qué ajustes recomiendas.')">Riesgo Monte Carlo</button>
+      </div>
+      <button type="button" class="ai-dock-cta" onclick="limpiarYEnfocar()">Nueva Consulta</button>
+    </div>
+
+    {% if ia_respuesta %}
+    <div class="ai-answer-dark">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="fw-bold" style="color:#e9d5ff;">Recomendación del Asistente SATD</div>
+        <span class="badge rounded-pill" style="background:rgba(255,255,255,0.10);color:#E2E8F0;">{{ ia_respuesta.fuente if ia_respuesta.fuente else 'Análisis del sistema' }}</span>
+      </div>
+      <div style="white-space: pre-line; line-height: 1.55; color:#F1F5F9;">{{ ia_respuesta.respuesta }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    function setPregunta(texto) {
+      const input = document.getElementById('preguntaAsistente');
+      if (input) {
+        input.value = texto;
+        input.focus();
+      }
+    }
+    function limpiarYEnfocar() {
+      const input = document.getElementById('preguntaAsistente');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+    }
+  </script>
+
+{% elif sec == 'reportes' %}
+  <div class="mb-4">
+    <h4 class="fw-bold mb-1">Exportación de Reportes Oficiales en PDF</h4>
+    <div class="text-muted">Descarga reportes ejecutivos con gráficas, indicadores y tablas operativas</div>
+  </div>
+  <div class="report-grid-3">
+    <div class="report-card-box">
+      <div>
+        <h5 class="fw-bold mb-2">Reporte 1: Matriz y Catálogo</h5>
+        <p class="text-muted mb-0" style="font-size:0.96rem;line-height:1.55;">Incluye gráfica de ranking multicriterio, tabla de puntajes y precios por m².</p>
+      </div>
+      <div><a href="{{ url_for('descargar_pdf', tipo='1') }}" class="btn btn-clean-primary">Descargar PDF 1</a></div>
+    </div>
+
+    <div class="report-card-box">
+      <div>
+        <h5 class="fw-bold mb-2">Reporte 2: Histórico y Monte Carlo</h5>
+        <p class="text-muted mb-0" style="font-size:0.96rem;line-height:1.55;">Incluye histogramas de ventas y días de entrega junto con el historial operativo.</p>
+      </div>
+      <div><a href="{{ url_for('descargar_pdf', tipo='2') }}" class="btn btn-clean-primary">Descargar PDF 2</a></div>
+    </div>
+
+    <div class="report-card-box">
+      <div>
+        <h5 class="fw-bold mb-2">Reporte 3: Clasificación</h5>
+        <p class="text-muted mb-0" style="font-size:0.96rem;line-height:1.55;">Incluye gráfica de distribución por clase y detalle de operaciones.</p>
+      </div>
+      <div><a href="{{ url_for('descargar_pdf', tipo='3') }}" class="btn btn-clean-primary">Descargar PDF 3</a></div>
+    </div>
+  </div>
+
+{% elif sec == 'bd' %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">Explorador de Base de Datos</h4>
+      <div class="text-muted">Para abrirla en otra app externa, usa <strong>DB Browser for SQLite</strong> o la extensión <strong>SQLite Viewer</strong> en VS Code sobre <code>persilux.db</code>.</div>
+    </div>
+    <span class="badge bg-dark rounded-3 px-3 py-2">Base de datos local</span>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-3">
+      <div class="panel-surface p-3">
+        <div class="small fw-bold text-muted px-2 pb-2">Tablas ({{ bd_visor.tablas|length }})</div>
+        <div class="list-group list-group-flush gap-1">
+          {% for t in bd_visor.tablas %}
+          <a
+            href="{{ url_for('panel', sec='bd', tabla=t.nombre) }}"
+            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center rounded-3 {% if bd_visor.tabla_activa == t.nombre %}active{% endif %}"
+            {% if bd_visor.tabla_activa == t.nombre %}style="background:linear-gradient(135deg,#7e22ce 0%,#581c87 100%);border-color:#6b21a8;"{% endif %}
+          >
+            <span><code>{{ t.nombre }}</code></span>
+            <span class="badge rounded-3 {% if bd_visor.tabla_activa == t.nombre %}bg-light text-dark{% else %}bg-secondary{% endif %}">{{ t.total }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-9">
+      <div class="panel-surface">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h6 class="fw-bold mb-1">Tabla: <code>{{ bd_visor.tabla_activa }}</code></h6>
+            <div class="text-muted small">Columnas: {{ bd_visor.columnas|join(', ') }}</div>
+          </div>
+          <div class="text-muted small">Mostrando hasta {{ bd_visor.filas|length }} registros</div>
+        </div>
+
+        <div class="table-responsive rounded-3 overflow-hidden border">
+          <table class="table table-sm table-striped table-hover align-middle mb-0">
+            <thead class="table-dark">
+              <tr>
+                {% for col in bd_visor.columnas %}
+                <th>{{ col }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for fila in bd_visor.filas %}
+              <tr>
+                {% for col in bd_visor.columnas %}
+                <td>
+                  {% set val = fila[col] %}
+                  {% if col == 'password_hash' %}
+                    <span class="text-muted small">••••••••</span>
+                  {% else %}
+                    {{ val }}
+                  {% endif %}
+                </td>
+                {% endfor %}
+              </tr>
+              {% else %}
+              <tr><td colspan="{{ bd_visor.columnas|length or 1 }}" class="text-center text-muted py-3">Sin registros en esta tabla.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+{% elif sec == 'usuarios' and user.rol == 'Gerente' %}
+  <div class="mb-4">
+    <h4 class="fw-bold mb-1">Administración de Cuentas y Perfiles</h4>
+    <div class="text-muted">Gestión de usuarios activos del sistema SATD Persilux</div>
+  </div>
+  <form method="POST" action="{{ url_for('accion_usuarios') }}" class="panel-surface mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3"><label class="form-label fw-semibold">Nombre completo</label><input name="nombre" class="form-control" placeholder="Nombre completo" required></div>
+      <div class="col-md-2"><label class="form-label fw-semibold">Usuario</label><input name="username" class="form-control" placeholder="Usuario" required></div>
+      <div class="col-md-2"><label class="form-label fw-semibold">Contraseña</label><input type="password" name="password" class="form-control" placeholder="Contraseña" required></div>
+      <div class="col-md-2"><label class="form-label fw-semibold">Perfil</label><select name="rol" class="form-select"><option value="Empleado">Empleado</option><option value="Gerente">Gerente</option></select></div>
+      <div class="col-md-3"><button class="btn btn-clean-primary w-100">Crear Cuenta Individual</button></div>
+    </div>
+  </form>
+  <div class="panel-surface p-0 overflow-hidden">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-dark"><tr><th>Nombre</th><th>Usuario</th><th>Perfil</th><th>Estado</th></tr></thead>
+      <tbody>{% for u in db.usuarios %}<tr><td class="fw-semibold">{{ u.nombre }}</td><td><code>{{ u.username }}</code></td><td>{{ u.rol }}</td><td><span class="badge rounded-3 bg-success">Activo</span></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+{% endif %}
+
+{% endblock %}

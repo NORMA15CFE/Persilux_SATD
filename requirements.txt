@@ -1,0 +1,8 @@
+flask
+matplotlib
+numpy
+pandas
+reportlab
+werkzeug
+google-genai
+python-dotenv

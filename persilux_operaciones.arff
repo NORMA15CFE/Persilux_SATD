@@ -1,0 +1,70 @@
+% Dataset generado automáticamente por SADT Persilux (SQLite -> Weka)
+@relation persilux_operaciones
+
+@attribute modelo string
+@attribute m2 numeric
+@attribute venta numeric
+@attribute costo numeric
+@attribute flujo numeric
+@attribute dias numeric
+@attribute clase_decision {Alta_Rentabilidad,Estandar,Riesgo_Retraso}
+
+@data
+'Piso Vinílico SPC Clic 5mm',10.00,5400.00,3510.00,1890.00,3,Estandar
+'Lambrín Decorativo WPC',12.00,7680.00,4838.40,2841.60,6,Estandar
+'Sheer Elegance Dual 5%',13.90,10981.00,6423.88,4557.12,8,Riesgo_Retraso
+'Lambrín Decorativo WPC',23.30,14912.00,9394.56,5517.44,8,Riesgo_Retraso
+'Papel Tapiz Vinílico Texturizado',30.30,12726.00,7762.86,4963.14,5,Alta_Rentabilidad
+'Cortina Ondulada Lino Natural',19.20,11712.00,7437.12,4274.88,7,Estandar
+'Horizontal Aluminio 50mm',24.50,12740.00,8408.40,4331.60,3,Alta_Rentabilidad
+'Enrollable Blackout Premium',12.60,8568.00,5312.16,3255.84,6,Estandar
+'Enrollable Blackout Premium',18.10,12308.00,7630.96,4677.04,7,Estandar
+'Cortina Ondulada Lino Natural',10.60,6466.00,4105.91,2360.09,6,Estandar
+'Piso Vinílico SPC Clic 5mm',12.00,6480.00,4212.00,2268.00,5,Estandar
+'Piso Vinílico SPC Clic 5mm',27.60,14904.00,9687.60,5216.40,4,Alta_Rentabilidad
+'Enrollable Blackout Premium',15.70,10676.00,6619.12,4056.88,4,Estandar
+'Enrollable Blackout Premium',11.80,8024.00,4974.88,3049.12,7,Estandar
+'Lambrín Decorativo WPC',31.10,19904.00,12539.52,7364.48,5,Alta_Rentabilidad
+'Piso Vinílico SPC Clic 5mm',30.10,16254.00,10565.10,5688.90,6,Alta_Rentabilidad
+'Horizontal Aluminio 50mm',19.40,10088.00,6658.08,3429.92,6,Estandar
+'Cortina Ondulada Lino Natural',18.80,11468.00,7282.18,4185.82,7,Estandar
+'Enrollable Blackout Premium',11.70,7956.00,4932.72,3023.28,7,Estandar
+'Horizontal Aluminio 50mm',20.70,10764.00,7104.24,3659.76,4,Estandar
+'Sheer Elegance Dual 5%',15.30,12087.00,7070.89,5016.11,6,Estandar
+'Papel Tapiz Vinílico Texturizado',13.60,5712.00,3484.32,2227.68,2,Estandar
+'Lambrín Decorativo WPC',36.00,23040.00,14515.20,8524.80,7,Alta_Rentabilidad
+'Cortina Ondulada Lino Natural',26.90,16409.00,10419.72,5989.28,5,Alta_Rentabilidad
+'Horizontal Aluminio 50mm',20.10,10452.00,6898.32,3553.68,5,Estandar
+'Sheer Elegance Dual 5%',22.60,17854.00,10444.59,7409.41,6,Alta_Rentabilidad
+'Cortina Ondulada Lino Natural',19.60,11956.00,7592.06,4363.94,5,Estandar
+'Papel Tapiz Vinílico Texturizado',26.10,10962.00,6686.82,4275.18,4,Estandar
+'Lambrín Decorativo WPC',42.70,27328.00,17216.64,10111.36,6,Alta_Rentabilidad
+'Sheer Elegance Dual 5%',18.00,14220.00,8318.70,5901.30,8,Riesgo_Retraso
+'Papel Tapiz Vinílico Texturizado',20.80,8736.00,5328.96,3407.04,5,Estandar
+'Papel Tapiz Vinílico Texturizado',8.00,3360.00,2049.60,1310.40,3,Estandar
+'Piso Vinílico SPC Clic 5mm',27.90,15066.00,9792.90,5273.10,5,Alta_Rentabilidad
+'Papel Tapiz Vinílico Texturizado',9.10,3822.00,2331.42,1490.58,5,Estandar
+'Sheer Elegance Dual 5%',15.40,12166.00,7117.11,5048.89,6,Estandar
+'Cortina Ondulada Lino Natural',16.00,9760.00,6197.60,3562.40,6,Estandar
+'Cortina Ondulada Lino Natural',21.60,13176.00,8366.76,4809.24,6,Alta_Rentabilidad
+'Piso Vinílico SPC Clic 5mm',37.20,20088.00,13057.20,7030.80,6,Alta_Rentabilidad
+'Papel Tapiz Vinílico Texturizado',14.60,6132.00,3740.52,2391.48,2,Estandar
+'Horizontal Aluminio 50mm',17.40,9048.00,5971.68,3076.32,4,Estandar
+'Horizontal Aluminio 50mm',22.40,11648.00,7687.68,3960.32,5,Alta_Rentabilidad
+'Sheer Elegance Dual 5%',13.80,10902.00,6377.67,4524.33,8,Riesgo_Retraso
+'Piso Vinílico SPC Clic 5mm',30.00,16200.00,10530.00,5670.00,4,Alta_Rentabilidad
+'Papel Tapiz Vinílico Texturizado',17.70,7434.00,4534.74,2899.26,4,Estandar
+'Enrollable Blackout Premium',8.00,5440.00,3372.80,2067.20,6,Estandar
+'Horizontal Aluminio 50mm',21.10,10972.00,7241.52,3730.48,5,Estandar
+'Cortina Ondulada Lino Natural',8.30,5063.00,3215.01,1847.99,8,Riesgo_Retraso
+'Cortina Ondulada Lino Natural',19.00,11590.00,7359.65,4230.35,7,Estandar
+'Enrollable Blackout Premium',18.80,12784.00,7926.08,4857.92,5,Estandar
+'Sheer Elegance Dual 5%',19.50,15405.00,9011.92,6393.08,8,Riesgo_Retraso
+'Papel Tapiz Vinílico Texturizado',14.20,5964.00,3638.04,2325.96,3,Estandar
+'Lambrín Decorativo WPC',20.70,13248.00,8346.24,4901.76,5,Alta_Rentabilidad
+'Enrollable Blackout Premium',12.80,8704.00,5396.48,3307.52,7,Estandar
+'Cortina Ondulada Lino Natural',26.50,16165.00,10264.77,5900.23,8,Riesgo_Retraso
+'Cortina Ondulada Lino Natural',14.80,9028.00,5732.78,3295.22,8,Riesgo_Retraso
+'Piso Vinílico SPC Clic 5mm',32.00,17280.00,11232.00,6048.00,7,Alta_Rentabilidad
+'Enrollable Blackout Premium',16.80,11424.00,7082.88,4341.12,7,Estandar
+'Horizontal Aluminio 50mm',19.50,10140.00,6692.40,3447.60,4,Estandar
